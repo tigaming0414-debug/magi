@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>MAGI SYSTEM — 三賢者合議</title>
+<style>
+  :root {
+    --orange: #ff6600;
+    --orange-dim: #8a3d00;
+    --panel-border: #c8641e;
+    --panel-blue: #567a9e;
+    --panel-red: #8a3333;
+    --panel-gray: #4a4a4a;
+    --navy: #131f36;
+    --teal: #3ec9bb;
+    --green: #00ff66;
+    --red: #ff3333;
+    --yellow: #ffcc00;
+    --gray: #8a8a8a;
+    --panel-bg: #0d0500;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #000;
+    color: var(--orange);
+    font-family: "Consolas", "Courier New", monospace;
+    padding: 16px;
+    padding-top: calc(16px + env(safe-area-inset-top));
+    min-height: 100vh;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; }
+
+  /* ---------- 入力部 ---------- */
+  .box {
+    border: 2px solid var(--orange);
+    background: var(--panel-bg);
+    padding: 14px;
+    margin-bottom: 20px;
+  }
+  label { display: block; font-size: 11px; letter-spacing: 2px; color: var(--orange-dim); margin-bottom: 4px; }
+  input[type="password"], input[type="text"], textarea, select {
+    width: 100%;
+    background: #000;
+    border: 1px solid var(--orange-dim);
+    color: var(--orange);
+    font-family: inherit;
+    font-size: 14px;
+    padding: 6px 8px;
+    margin-bottom: 12px;
+    outline: none;
+    resize: none;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--orange); }
+  .key-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: -6px 0 12px 0;
+  }
+  .chk {
+    display: flex;
+    align-items: center;
+    font-size: 11px;
+    color: var(--orange-dim);
+    letter-spacing: 1px;
+    margin: 0;
+  }
+  .chk input { width: auto; margin: 0 6px 0 0; accent-color: #ff6600; }
+  .mini {
+    background: #000;
+    color: var(--orange-dim);
+    border: 1px solid var(--orange-dim);
+    font-family: inherit;
+    font-size: 11px;
+    letter-spacing: 1px;
+    padding: 3px 10px;
+    cursor: pointer;
+  }
+  .mini:active { color: var(--orange); border-color: var(--orange); }
+  .btn-row { text-align: center; margin-top: 4px; }
+  .main-btn {
+    background: var(--orange);
+    color: #000;
+    border: 2px solid var(--orange);
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: bold;
+    letter-spacing: 6px;
+    padding: 8px 40px;
+    cursor: pointer;
+  }
+  .main-btn:disabled { background: #000; color: var(--orange); opacity: 0.5; cursor: wait; }
+  .global-error {
+    border: 2px solid var(--red);
+    color: var(--red);
+    font-weight: bold;
+    font-size: 13px;
+    padding: 8px 12px;
+    margin-top: 12px;
+    animation: blink 1s infinite;
+    display: none;
+    word-break: break-all;
+  }
+
+  /* ---------- MAGIモニター ---------- */
+  .serif { font-family: "Yu Mincho", "Hiragino Mincho ProN", "MS Mincho", serif; }
+  .magi-board {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 10 / 7.2;
+    margin: 0 auto 20px auto;
+    user-select: none;
+  }
+  .caption {
+    position: absolute;
+    text-align: center;
+    font-weight: 900;
+    color: var(--orange);
+    border-top: 6px double var(--teal);
+    border-bottom: 6px double var(--teal);
+    padding: 1% 0;
+    font-size: clamp(22px, 6.5vw, 62px);
+    line-height: 1.05;
+    letter-spacing: 0.08em;
+  }
+  .caption.teiso  { left: 0;  top: 1%; width: 27%; }
+  .caption.ketsugi{ right: 0; top: 1%; width: 27%; }
+  .code-block {
+    position: absolute;
+    left: 1%;
+    top: 26%;
+    color: var(--orange);
+    font-weight: bold;
+    line-height: 1.35;
+    font-size: clamp(8px, 1.7vw, 16px);
+    letter-spacing: 0.06em;
+    white-space: pre;
+  }
+  .code-block .big { font-size: clamp(11px, 2.4vw, 24px); letter-spacing: 0.1em; }
+  .badge {
+    position: absolute;
+    right: 2%;
+    top: 31%;
+    border: 6px double var(--orange);
+    color: var(--orange);
+    font-weight: 900;
+    font-size: clamp(14px, 3.2vw, 34px);
+    letter-spacing: 0.15em;
+    padding: 0.4% 1.6%;
+    visibility: hidden;
+  }
+  .badge.show { visibility: visible; }
+  .badge.running { animation: blink 0.8s infinite; }
+  .badge.ok  { color: var(--green);  border-color: var(--green); }
+  .badge.ng  { color: var(--red);    border-color: var(--red); }
+  .badge.und { color: var(--yellow); border-color: var(--yellow); }
+  .magi-label {
+    position: absolute;
+    left: 50%;
+    top: 66%;
+    transform: translateX(-50%);
+    color: var(--orange);
+    font-weight: 900;
+    font-size: clamp(14px, 3.4vw, 34px);
+    letter-spacing: 0.12em;
+  }
+
+  /* 台形パネル: 外側=枠色 + clip-path、内側=本体色 */
+  .sage { position: absolute; }
+  .sage .shape-outer { width: 100%; height: 100%; background: var(--panel-border); }
+  .sage .shape-inner {
+    position: absolute;
+    left: 4px; top: 4px; right: 4px; bottom: 4px;
+    background: var(--panel-blue);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2%;
+    transition: background 0.4s;
+  }
+  .sage.loading .shape-inner { animation: pulse 0.8s infinite; }
+  .sage.reject .shape-inner  { background: var(--panel-red); }
+  .sage.invalid .shape-inner { background: var(--panel-gray); }
+  .sage .name {
+    color: var(--navy);
+    font-family: Arial, "Hiragino Kaku Gothic ProN", sans-serif;
+    font-weight: 900;
+    font-size: clamp(11px, 2.6vw, 27px);
+    letter-spacing: 0.02em;
+  }
+  .sage .verdict {
+    font-weight: 900;
+    font-size: clamp(13px, 3vw, 30px);
+    letter-spacing: 0.25em;
+    text-shadow: 0 0 6px rgba(0,0,0,0.6);
+    min-height: 1em;
+  }
+  .sage .verdict.approve { color: var(--green); }
+  .sage .verdict.reject  { color: #ffb3b3; }
+  .sage .verdict.invalid { color: #dddddd; letter-spacing: 0.1em; }
+  .sage .verdict.loading { color: var(--yellow); letter-spacing: 0.1em; animation: blink 0.8s infinite; }
+  .sage .conf {
+    color: #dfe9f5;
+    font-size: clamp(8px, 1.5vw, 14px);
+    letter-spacing: 0.1em;
+    min-height: 1em;
+  }
+
+  /* BALTHASAR: 上中央、下辺が中央へすぼむ六角形 */
+  .sage.balthasar { left: 30%; top: 0; width: 40%; height: 58%; }
+  .sage.balthasar .shape-outer,
+  .sage.balthasar .shape-inner { clip-path: polygon(0 0, 100% 0, 100% 58%, 70% 100%, 30% 100%, 0 58%); }
+  /* CASPER: 左下、右上角を斜めカット */
+  .sage.casper { left: 1%; top: 52%; width: 36%; height: 44%; }
+  .sage.casper .shape-outer,
+  .sage.casper .shape-inner { clip-path: polygon(0 0, 74% 0, 100% 30%, 100% 100%, 0 100%); }
+  /* MELCHIOR: 右下、左上角を斜めカット */
+  .sage.melchior { right: 1%; top: 52%; width: 36%; height: 44%; }
+  .sage.melchior .shape-outer,
+  .sage.melchior .shape-inner { clip-path: polygon(26% 0, 100% 0, 100% 100%, 0 100%, 0 30%); }
+
+  /* ---------- 根拠(別枠) ---------- */
+  .reasons {
+    border: 2px solid var(--orange);
+    background: var(--panel-bg);
+    padding: 14px;
+    display: none;
+  }
+  .reasons .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px;
+    border-bottom: 1px solid var(--orange-dim);
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+  }
+  .reasons .head .title { font-weight: bold; letter-spacing: 3px; font-size: 14px; }
+  .reasons .head .votes { font-size: 12px; font-weight: bold; }
+  .reasons .topic { font-size: 11px; color: var(--orange-dim); margin-bottom: 10px; word-break: break-word; }
+  .reason-row {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+    padding: 7px 0;
+    border-bottom: 1px dashed var(--orange-dim);
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .reason-row:last-child { border-bottom: none; }
+  .reason-row .who { flex: 0 0 auto; font-weight: bold; letter-spacing: 1px; }
+  .reason-row .v { flex: 0 0 auto; font-weight: bold; }
+  .reason-row .v.approve { color: var(--green); }
+  .reason-row .v.reject { color: var(--red); }
+  .reason-row .v.invalid { color: var(--gray); }
+  .reason-row .txt { color: #ffb380; word-break: break-word; }
+  .reason-row .txt.err { color: var(--gray); word-break: break-all; }
+
+  .foot { text-align: center; font-size: 11px; color: var(--orange-dim); margin-top: 16px; }
+  @keyframes blink { 50% { opacity: 0.3; } }
+  @keyframes pulse { 50% { opacity: 0.55; } }
+  @media (max-width: 560px) {
+    body { padding: 10px; padding-top: calc(10px + env(safe-area-inset-top)); }
+    .reason-row { flex-wrap: wrap; }
+    .caption { border-top-width: 4px; border-bottom-width: 4px; }
+    .badge { border-width: 4px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 入力部 -->
+  <div class="box">
+    <label>GEMINI API KEY</label>
+    <input type="password" id="api-key" placeholder="AIza... / AQ.…" autocomplete="off">
+    <div class="key-row">
+      <label class="chk"><input type="checkbox" id="save-key" checked> この端末にキーを保存</label>
+      <button type="button" class="mini" id="clear-key">保存キーを削除</button>
+    </div>
+    <label>MODEL(無料枠はモデル別に分/日の上限あり — 429が続く場合は別モデルに切替)</label>
+    <select id="model-select"></select>
+    <label>議題(PROPOSAL)</label>
+    <textarea id="question" rows="2" placeholder="例: 明日、研究室をサボって映画を観に行くべきか?"></textarea>
+    <div class="btn-row">
+      <button type="button" class="main-btn" id="deliberate-btn">決 議</button>
+    </div>
+    <div class="global-error" id="global-error"></div>
+  </div>
+
+  <!-- MAGIモニター -->
+  <div class="magi-board">
+    <div class="caption teiso serif">提訴</div>
+    <div class="caption ketsugi serif">決議</div>
+    <div class="code-block"><span class="big">CODE : 378</span>
+FILE:MAGI_SYS
+EXTENTION:6008
+EX_MODE:OFF
+PRIORITY:AAA</div>
+    <div class="badge serif" id="badge">審議中</div>
+
+    <div class="sage balthasar" id="sage-balthasar">
+      <div class="shape-outer"></div>
+      <div class="shape-inner">
+        <span class="name">BALTHASAR・2</span>
+        <span class="verdict" id="verdict-balthasar"></span>
+        <span class="conf" id="conf-balthasar"></span>
+      </div>
+    </div>
+    <div class="sage casper" id="sage-casper">
+      <div class="shape-outer"></div>
+      <div class="shape-inner">
+        <span class="name">CASPER・3</span>
+        <span class="verdict" id="verdict-casper"></span>
+        <span class="conf" id="conf-casper"></span>
+      </div>
+    </div>
+    <div class="sage melchior" id="sage-melchior">
+      <div class="shape-outer"></div>
+      <div class="shape-inner">
+        <span class="name">MELCHIOR・1</span>
+        <span class="verdict" id="verdict-melchior"></span>
+        <span class="conf" id="conf-melchior"></span>
+      </div>
+    </div>
+
+    <div class="magi-label serif">MAGI</div>
+  </div>
+
+  <!-- 根拠(別枠) -->
+  <div class="reasons" id="reasons">
+    <div class="head">
+      <span class="title">根拠(REASONING)</span>
+      <span class="votes" id="votes"></span>
+    </div>
+    <div class="topic" id="topic"></div>
+    <div id="reason-rows"></div>
+  </div>
+
+  <p class="foot">MELCHIOR・BALTHASAR・CASPER — 三賢者の多数決により決議されます</p>
+</div>
+
+<script>
+"use strict";
+
+// ============================================================
+// 設定: 無料枠はモデルごとに別枠(片方を使い切っても他方は残る)
+// 注: gemini-2.0系は 2026-06-01 に廃止済み(使用不可)
+// ============================================================
+const MODELS = [
+  { id: "gemini-3.1-flash-lite", note: "軽量・制限ゆるめ(推奨)" },
+  { id: "gemini-3.5-flash",      note: "高品質・無料枠少なめ" },
+  { id: "gemini-2.5-flash-lite", note: "旧世代・軽量" },
+  { id: "gemini-2.5-flash",      note: "旧世代" },
+];
+const DEFAULT_MODEL = "gemini-3.1-flash-lite";
+const API_VERSION  = "v1beta";
+const API_BASE = "https://generativelanguage.googleapis.com/" + API_VERSION + "/models";
+
+const JSON_INSTRUCTION =
+  '回答は必ず次のJSON形式のみで行うこと。前置き・後書き・説明・Markdownのコードフェンスは一切付けてはならない: ' +
+  '{"判定": "承認" または "否決", "確信度": 0から100の整数, "理由": "一文で簡潔に"}';
+
+// 表示順 = 原作の番号順(1:MELCHIOR, 2:BALTHASAR, 3:CASPER)
+const SAGES = [
+  {
+    id: "melchior", code: "MELCHIOR・1", jp: "メルキオール", role: "科学者",
+    system: "あなたはMAGIシステムを構成する三賢者の一つ「MELCHIOR-1」であり、赤木ナオコ博士の「科学者」としての人格が移植されている。" +
+      "提示された議題を、論理・データ・リスクの観点から冷徹に評価せよ。感情や情緒は一切排除し、" +
+      "根拠の有無と合理性のみに基づいて承認か否決かを判断せよ。" + JSON_INSTRUCTION,
+  },
+  {
+    id: "balthasar", code: "BALTHASAR・2", jp: "バルタザール", role: "母",
+    system: "あなたはMAGIシステムを構成する三賢者の一つ「BALTHASAR-2」であり、赤木ナオコ博士の「母」としての人格が移植されている。" +
+      "提示された議題を、保護・安全・長期的影響を最優先に評価せよ。守るべきもの(人・関係・未来)を基準とし、" +
+      "それらを危険に晒す提案は否決し、育み守る提案は承認せよ。" + JSON_INSTRUCTION,
+  },
+  {
+    id: "casper", code: "CASPER・3", jp: "カスパー", role: "女",
+    system: "あなたはMAGIシステムを構成する三賢者の一つ「CASPER-3」であり、赤木ナオコ博士の「女」としての人格が移植されている。" +
+      "提示された議題を、直感・現実的な損得・人間関係への影響を重視して評価せよ。建前ではなく本音ベースで、" +
+      "心が動くか、実際に得か損かで承認か否決かを判断せよ。" + JSON_INSTRUCTION,
+  },
+];
+
+// ---------------- 端末保存(localStorage / 使えない環境では無効) ----------------
+const LS_KEY = "magi_api_key";
+const LS_MODEL = "magi_model";
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+// モデルセレクタを構築
+(function () {
+  const sel = document.getElementById("model-select");
+  MODELS.forEach(function (m) {
+    const opt = document.createElement("option");
+    opt.value = m.id;
+    opt.textContent = m.id + " — " + m.note;
+    sel.appendChild(opt);
+  });
+  const savedModel = lsGet(LS_MODEL);
+  sel.value = MODELS.some(function (m) { return m.id === savedModel; }) ? savedModel : DEFAULT_MODEL;
+  sel.addEventListener("change", function () { lsSet(LS_MODEL, sel.value); });
+
+  const savedKey = lsGet(LS_KEY);
+  if (savedKey) document.getElementById("api-key").value = savedKey;
+
+  document.getElementById("clear-key").addEventListener("click", function () {
+    lsDel(LS_KEY);
+    document.getElementById("api-key").value = "";
+    document.getElementById("save-key").checked = false;
+  });
+})();
+
+// ---------------- ユーティリティ ----------------
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+
+function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+// 応答テキストから安全にJSONを抽出・検証
+function parseSageResponse(text) {
+  if (typeof text !== "string" || !text.trim()) throw new Error("応答が空です");
+  const cleaned = text.replace(/```(?:json)?/gi, "").trim();
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  if (start === -1 || end === -1 || end <= start) {
+    throw new Error("応答内にJSONが見つかりません: " + cleaned.slice(0, 80));
+  }
+  let obj;
+  try {
+    obj = JSON.parse(cleaned.slice(start, end + 1));
+  } catch (e) {
+    throw new Error("JSONのパースに失敗: " + (e && e.message ? e.message : String(e)));
+  }
+  const verdict = obj["判定"];
+  if (verdict !== "承認" && verdict !== "否決") {
+    throw new Error('判定値が不正です(期待: "承認"/"否決"): ' + String(verdict));
+  }
+  let conf = Number(obj["確信度"]);
+  if (!Number.isFinite(conf)) conf = 0;
+  conf = Math.max(0, Math.min(100, Math.round(conf)));
+  const reason = typeof obj["理由"] === "string" ? obj["理由"] : "(理由なし)";
+  return { verdict: verdict, confidence: conf, reason: reason };
+}
+
+// ---------------- Gemini呼び出し(1賢者分・1回分) ----------------
+async function querySageOnce(sage, question, apiKey, model) {
+  let res;
+  try {
+    res = await fetch(API_BASE + "/" + model + ":generateContent", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: sage.system }] },
+        contents: [{ role: "user", parts: [{ text: "【議題】" + question }] }],
+        generationConfig: { temperature: 0.7, responseMimeType: "application/json" },
+      }),
+    });
+  } catch (e) {
+    throw new Error("通信エラー: " + (e && e.message ? e.message : String(e)) +
+      " — HTTPレスポンス自体が届いていません。ネットワーク接続を確認してください");
+  }
+  if (!res.ok) {
+    let googleMsg = "";
+    let retryAfter = 0; // Googleが指定する再試行までの秒数
+    try {
+      const err = await res.json();
+      if (err && err.error) {
+        if (err.error.message) googleMsg = err.error.message;
+        if (Array.isArray(err.error.details)) {
+          err.error.details.forEach(function (d) {
+            if (d && d.retryDelay) retryAfter = parseFloat(d.retryDelay) || 0;
+          });
+        }
+      }
+    } catch (e) { /* 本文がJSONでない場合 */ }
+    if (!retryAfter) {
+      const m = googleMsg.match(/retry in ([0-9.]+)\s*s/i);
+      if (m) retryAfter = parseFloat(m[1]);
+    }
+    let hint;
+    if (res.status === 429) hint = "無料枠の上限(分あたり/日あたり)。別モデルに切り替えるか時間を置いてください。日あたり上限のリセットは太平洋時間0時(日本時間16時頃)";
+    else if (res.status === 400 || res.status === 401 || res.status === 403) hint = "APIキーが無効・形式不正・権限不足の可能性があります";
+    else hint = "APIエラー";
+    const e2 = new Error("HTTP " + res.status + ": " + (googleMsg || "(エラー本文なし)") + " — " + hint);
+    e2.httpStatus = res.status;
+    e2.retryAfter = retryAfter;
+    throw e2;
+  }
+  const data = await res.json();
+  const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content
+    ? data.candidates[0].content.parts : null;
+  const text = Array.isArray(parts) ? parts.map(function (p) { return p.text || ""; }).join("") : "";
+  if (!text) throw new Error("応答が空です(セーフティブロックの可能性)");
+  return parseSageResponse(text);
+}
+
+// ---------------- 429自動リトライ付きラッパー ----------------
+async function querySage(sage, question, apiKey, model, onStatus) {
+  const MAX_ATTEMPTS = 2; // 無料枠の浪費を防ぐためリトライは1回のみ
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    try {
+      return await querySageOnce(sage, question, apiKey, model);
+    } catch (e) {
+      if (e && e.httpStatus === 429 && attempt < MAX_ATTEMPTS) {
+        // Google指定の待機秒数(なければ attempt×20秒)+1秒バッファ、上限70秒
+        let wait = Math.min(Math.ceil(e.retryAfter || attempt * 20) + 1, 70);
+        for (let s = wait; s > 0; s--) {
+          if (onStatus) onStatus("再試行 " + s + "s");
+          await sleep(1000);
+        }
+        if (onStatus) onStatus("解析中");
+        continue;
+      }
+      throw e;
+    }
+  }
+}
+
+// ---------------- パネル描画 ----------------
+function setPanel(sage, state) {
+  const root = document.getElementById("sage-" + sage.id);
+  const v = document.getElementById("verdict-" + sage.id);
+  const c = document.getElementById("conf-" + sage.id);
+  root.className = "sage " + sage.id;
+  v.className = "verdict";
+  v.textContent = "";
+  c.textContent = "";
+  if (!state) return;
+  if (state.status === "loading") {
+    root.classList.add("loading");
+    v.classList.add("loading");
+    v.textContent = "解析中";
+  } else if (state.status === "done") {
+    if (state.data.verdict === "承認") {
+      v.classList.add("approve");
+    } else {
+      root.classList.add("reject");
+      v.classList.add("reject");
+    }
+    v.textContent = state.data.verdict;
+    c.textContent = "確信度 " + state.data.confidence + "%";
+  } else if (state.status === "error") {
+    root.classList.add("invalid");
+    v.classList.add("invalid");
+    v.textContent = "判定不能";
+  }
+}
+
+// ---------------- バッジ ----------------
+function setBadge(mode, text) {
+  const b = document.getElementById("badge");
+  b.className = "badge serif";
+  if (!mode) return; // 非表示
+  b.classList.add("show");
+  if (mode === "running") b.classList.add("running");
+  if (mode === "ok") b.classList.add("ok");
+  if (mode === "ng") b.classList.add("ng");
+  if (mode === "und") b.classList.add("und");
+  b.textContent = text;
+}
+
+// ---------------- 根拠(別枠)描画 ----------------
+function renderReasons(states, question) {
+  const approve = states.filter(function (r) { return r.data && r.data.verdict === "承認"; }).length;
+  const reject  = states.filter(function (r) { return r.data && r.data.verdict === "否決"; }).length;
+  const invalid = 3 - approve - reject;
+
+  let outcome, mode, detail;
+  if (approve >= 2)      { outcome = "可 決"; mode = "ok"; }
+  else if (reject >= 2)  { outcome = "否 決"; mode = "ng"; }
+  else                   { outcome = "決議不能"; mode = "und"; }
+
+  if (approve === 3 || reject === 3) detail = "3賢者 全会一致";
+  else if (invalid === 0)            detail = "2対1 — 意見割れ";
+  else if (mode !== "und")           detail = "多数決成立(判定不能 " + invalid + " 体を除く)";
+  else                               detail = "過半数(2票)に達せず — 再決議を推奨";
+
+  setBadge(mode, outcome);
+
+  document.getElementById("votes").textContent =
+    "承認 " + approve + " / 否決 " + reject + (invalid > 0 ? " / 判定不能 " + invalid : "") + " — " + detail;
+  document.getElementById("topic").textContent = "議題: " + question;
+
+  const rows = SAGES.map(function (sage) {
+    const st = states.find(function (r) { return r.id === sage.id; });
+    let vCls, vTxt, body;
+    if (st && st.status === "done") {
+      vCls = st.data.verdict === "承認" ? "approve" : "reject";
+      vTxt = st.data.verdict + "(" + st.data.confidence + "%)";
+      body = '<span class="txt">' + escapeHtml(st.data.reason) + '</span>';
+    } else {
+      vCls = "invalid";
+      vTxt = "判定不能";
+      body = '<span class="txt err">' + escapeHtml(st ? st.error : "不明なエラー") + '</span>';
+    }
+    return '<div class="reason-row">' +
+      '<span class="who">' + sage.code + '<span style="color:var(--orange-dim)">[' + sage.role + ']</span></span>' +
+      '<span class="v ' + vCls + '">' + vTxt + '</span>' + body + '</div>';
+  }).join("");
+  document.getElementById("reason-rows").innerHTML = rows;
+  document.getElementById("reasons").style.display = "block";
+}
+
+// ---------------- 決議フロー ----------------
+let running = false;
+
+async function deliberate() {
+  if (running) return;
+  const errEl = document.getElementById("global-error");
+  errEl.style.display = "none";
+  errEl.textContent = "";
+
+  const key = document.getElementById("api-key").value.trim();
+  const q = document.getElementById("question").value.trim();
+  const model = document.getElementById("model-select").value;
+  if (!key) {
+    errEl.textContent = "ERROR: APIキーが未入力です。Google AI Studio で取得したキーを入力してください。";
+    errEl.style.display = "block";
+    return;
+  }
+  if (!q) {
+    errEl.textContent = "ERROR: 議題が未入力です。決議する問いを入力してください。";
+    errEl.style.display = "block";
+    return;
+  }
+
+  // キー保存(チェック時のみ / 外すと削除)
+  if (document.getElementById("save-key").checked) lsSet(LS_KEY, key);
+  else lsDel(LS_KEY);
+
+  running = true;
+  const btn = document.getElementById("deliberate-btn");
+  btn.disabled = true;
+  btn.textContent = "審議中…";
+  document.getElementById("reasons").style.display = "none";
+  setBadge("running", "審議中");
+  SAGES.forEach(function (s) { setPanel(s, { status: "loading" }); });
+
+  // 3賢者へ並列送信(バースト検知回避のため1秒ずつ時間差、
+  // 個別エラーは握りつぶさず「判定不能」として保持)
+  const states = await Promise.all(
+    SAGES.map(function (sage, idx) {
+      const onStatus = function (txt) {
+        document.getElementById("verdict-" + sage.id).textContent = txt;
+      };
+      return sleep(idx * 1000)
+        .then(function () { return querySage(sage, q, key, model, onStatus); })
+        .then(function (data) { return { id: sage.id, status: "done", data: data }; })
+        .catch(function (err) { return { id: sage.id, status: "error", error: (err && err.message) ? err.message : String(err) }; });
+    })
+  );
+
+  SAGES.forEach(function (sage) {
+    setPanel(sage, states.find(function (r) { return r.id === sage.id; }));
+  });
+  renderReasons(states, q);
+
+  running = false;
+  btn.disabled = false;
+  btn.textContent = "決 議";
+}
+
+document.getElementById("deliberate-btn").addEventListener("click", deliberate);
+document.getElementById("question").addEventListener("keydown", function (e) {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) deliberate();
+});
+
+// 初期表示
+SAGES.forEach(function (s) { setPanel(s, null); });
+
+// PWA: Service Worker登録(https配信時のみ / file://では黙ってスキップ)
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  navigator.serviceWorker.register("./sw.js").catch(function () {});
+}
+</script>
+</body>
+</html>
